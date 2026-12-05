@@ -1,0 +1,18 @@
+<xml>
+  <set name="HS_SLICE_NATIVE_DIR" value="${this_dir}" />
+  <files id="haxe">
+    <compilervalue name="-I" value="${HS_SLICE_NATIVE_DIR}/lzma/" />
+  </files>
+  <files id="hs_slice_lzma" dir="${HS_SLICE_NATIVE_DIR}/lzma">
+    <compilerflag value="-DZ7_ST" />
+    <compilervalue name="-I" value="${HS_SLICE_NATIVE_DIR}/lzma/" />
+    <file name="strand_lzma.c" />
+    <file name="LzmaEnc.c" />
+    <file name="LzmaDec.c" />
+    <file name="LzFind.c" />
+    <file name="CpuArch.c" />
+  </files>
+  <target id="haxe">
+    <files id="hs_slice_lzma" />
+  </target>
+</xml>

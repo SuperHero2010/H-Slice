@@ -1,9 +1,8 @@
 package backend.cache;
 
 import haxe.io.Bytes;
-import haxe.zip.Compress;
-import haxe.zip.Uncompress;
 import backend.chart.NoteBuilder;
+import backend.native.Native;
 import backend.play.NoteBlock;
 import backend.play.NoteBlock.LaneData;
 
@@ -50,12 +49,23 @@ class NoteCodec
 
 	public static function compress(raw:Bytes):Bytes
 	{
-		return Compress.run(raw, 9);
+		final room:Int = raw.length + (raw.length >> 2) + 65536;
+		final out:Bytes = Bytes.alloc(room + 5);
+		final props:Bytes = Bytes.alloc(5);
+		var dict:Int = 1 << 16;
+		while (dict < raw.length && dict < (1 << 26)) dict <<= 1;
+
+		final n:Int = Native.lzmaEncode(raw, 0, raw.length, out, 5, props, LZMA_LEVEL, dict, 0, 0, 0);
+		if (n < 0) throw 'Could not compress a cache block';
+		out.blit(0, props, 0, 5);
+		return out.sub(0, n + 5);
 	}
 
 	public static function decompress(comp:Bytes, compLen:Int, rawLen:Int):Bytes
 	{
-		return Uncompress.run(comp, rawLen);
+		final raw:Bytes = Bytes.alloc(rawLen);
+		if (!Native.lzmaDecode(comp, 5, compLen - 5, raw, 0, rawLen, comp, 0)) throw 'A block of the cache is broken';
+		return raw;
 	}
 
 	public static function decode(raw:Bytes, baseUs:Float, mergeMs:Float, into:NoteBlock):Void
