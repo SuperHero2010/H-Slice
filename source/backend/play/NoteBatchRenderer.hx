@@ -47,7 +47,7 @@ class NoteBatchRenderer
 		// Strand-style skip pixels - skip notes that are too close together
 		if (skipPx > 1 && Math.abs(y - viewY) < skipPx) {
 			layers[lane].skippedNotes++;
-			layers[lane].maxSkipped = Math.max(layers[lane].maxSkipped, layers[lane].skippedNotes);
+			layers[lane].maxSkipped = Std.int(Math.max(layers[lane].maxSkipped, layers[lane].skippedNotes));
 			return;
 		}
 
@@ -65,7 +65,7 @@ class NoteBatchRenderer
 		final frame:FlxFrame = skin.getFrameByLane(lane, anim);
 		layers[lane].addQuad(x, y, scaleX, scaleY, rotation, frame);
 		layers[lane].drawnNotes++;
-		layers[lane].maxDrawn = Math.max(layers[lane].maxDrawn, layers[lane].drawnNotes);
+		layers[lane].maxDrawn = Std.int(Math.max(layers[lane].maxDrawn, layers[lane].drawnNotes));
 	}
 
 	public function updateView(cameraY:Float, screenHeight:Float):Void
@@ -139,10 +139,10 @@ class NoteBatchRenderer
 		for (layer in layers) {
 			drawn += layer.drawnNotes;
 			skipped += layer.skippedNotes;
-			maxDrawn = Math.max(maxDrawn, layer.maxDrawn);
-			maxSkipped = Math.max(maxSkipped, layer.maxSkipped);
+			maxDrawn = Std.int(Math.max(maxDrawn, layer.maxDrawn));
+			maxSkipped = Std.int(Math.max(maxSkipped, layer.maxSkipped));
 			merged += layer.mergedNotes;
-			maxMerged = Math.max(maxMerged, layer.maxMerged);
+			maxMerged = Std.int(Math.max(maxMerged, layer.maxMerged));
 		}
 		return {drawn: drawn, skipped: skipped, maxDrawn: maxDrawn, maxSkipped: maxSkipped, merged: merged, maxMerged: maxMerged};
 	}

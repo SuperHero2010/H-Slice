@@ -39,6 +39,8 @@ typedef SwagSong =
 
 	@:optional var arrowSkin:String;
 	@:optional var splashSkin:String;
+
+	@:optional var splitParts:Array<backend.ChartMeta.SplitPart>;
 }
 
 typedef SwagSection =
@@ -72,6 +74,7 @@ class Song
 	public var player2:String = 'dad';
 	public var gfVersion:String = 'gf';
 	public var format:String = 'psych_v1';
+	public var splitParts:Array<backend.ChartMeta.SplitPart> = null;
 
 	public static function convert(songJson:Dynamic) // Convert old charts to psych_v1 format
 	{
@@ -179,7 +182,8 @@ class Song
 						player2: 'dad',
 						gfVersion: 'gf',
 						stage: 'stage',
-						format: 'psych_v1'
+						format: 'psych_v1',
+						splitParts: entry.meta != null ? entry.meta.parts : null
 					};
 					return song;
 				}
@@ -267,6 +271,7 @@ class Song
 		meta.keys = 4;
 		meta.format = song.format;
 		meta.measure(builder);
+		if (song.splitParts != null) meta.parts = song.splitParts;
 
 		// Store in cache
 		cache.store(cacheKey, fileStamp, meta, builder, 4); // 4 threads
@@ -304,6 +309,25 @@ class Song
 						songJson.format = 'psych_v1_convert';
 						convert(songJson);
 					}
+			}
+		}
+
+		// Parse splitParts if present
+		if (songJson.splitParts == null && Reflect.hasField(songJson, 'splitParts'))
+		{
+			final parts:Array<Dynamic> = Reflect.field(songJson, 'splitParts');
+			if (parts != null && parts.length > 0)
+			{
+				songJson.splitParts = [];
+				for (p in parts)
+				{
+					final part:backend.ChartMeta.SplitPart = new backend.ChartMeta.SplitPart();
+					part.speed = p.speed != null ? p.speed : 1;
+					part.bpm = p.bpm != null ? p.bpm : 100;
+					part.startMs = p.startMs != null ? p.startMs : 0;
+					part.endMs = p.endMs != null ? p.endMs : 0;
+					songJson.splitParts.push(part);
+				}
 			}
 		}
 		return songJson;
