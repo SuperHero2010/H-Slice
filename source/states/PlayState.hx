@@ -382,7 +382,7 @@ class PlayState extends MusicBeatState
 	// Strand-style adaptive skip
 	var fpsAvg:Float = 60;
 	var adaptiveSkip:Float = 1;
-	var drawSkip:Float = ClientPrefs.data.drawSkip != null ? ClientPrefs.data.drawSkip : -1; // -1 = adaptive, >=0 = fixed px
+	var drawSkip:Float = ClientPrefs.data.drawSkip; // -1 = adaptive, >=0 = fixed px
 
 	// Strand-style progress tracking
 	public var amountOfRenderedNotes:Int = 0;
