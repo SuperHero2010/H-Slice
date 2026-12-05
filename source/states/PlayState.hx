@@ -379,6 +379,23 @@ class PlayState extends MusicBeatState
 	// Debug Infomations
 	var showInfoType = ClientPrefs.data.showInfoType;
 
+	// Strand-style adaptive skip
+	var fpsAvg:Float = 60;
+	var adaptiveSkip:Float = 1;
+	var drawSkip:Float = ClientPrefs.data.drawSkip != null ? ClientPrefs.data.drawSkip : -1; // -1 = adaptive, >=0 = fixed px
+
+	// Strand-style progress tracking
+	public var amountOfRenderedNotes:Int = 0;
+	public var skippedCount:Float = 0;
+	public var maxRenderedNotes:Int = 0;
+	public var maxSkipped:Float = 0;
+	public var mergedCount:Float = 0;
+	public var maxMerged:Float = 0;
+
+	// Strand-style split chart support
+	var splitParts:Array<backend.ChartMeta.SplitPart> = [];
+	var splitActive:Int = -1;
+
 	// songTime but it's based in nano second lmfao.
 	public static var nanoTime:Float = 0;
 	public static var elapsedNano:Float = 0;
@@ -1982,6 +1999,12 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 		store.songTime = 0;
 		store.startStream(0, 8000); // Start streaming from 0ms, 8s ahead
 
+		// Strand-style split chart support
+		if (SONG.splitParts != null && SONG.splitParts.length > 1) {
+			splitParts = SONG.splitParts.copy();
+			splitParts.sort((a, b) -> a.startMs < b.startMs ? -1 : a.startMs > b.startMs ? 1 : 0);
+		}
+
 		Sys.println('[ --- "${SONG.song.toUpperCase()}" CHART INFO (BINARY CACHE) --- ]');
 		Sys.println('Loaded ${store.chartNoteCount} notes from cache!');
 		Sys.println('Cache load time: ${store.cacheLoadSeconds} sec');
@@ -2531,6 +2554,20 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 				}
 				for (k in keysToRemove) spawnedNotesCache.remove(k);
 			}
+
+			// Strand-style adaptive skip
+			if (elapsed > 0) fpsAvg += (1 / elapsed - fpsAvg) * 0.1;
+			if (drawSkip < 0) {
+				final target:Float = FlxG.drawFramerate;
+				if (fpsAvg < target * 0.9) adaptiveSkip = Math.min(32, adaptiveSkip * 1.15);
+				else if (fpsAvg > target * 0.97) adaptiveSkip = Math.max(1, adaptiveSkip / 1.05);
+				if (noteBatchRenderer != null) noteBatchRenderer.skipPx = adaptiveSkip;
+			} else if (noteBatchRenderer != null) {
+				noteBatchRenderer.skipPx = drawSkip;
+			}
+
+			// Strand-style split chart sync
+			if (splitParts.length > 1) syncSplit();
 
 			/* --- main process --- */
 			if (!processFirst) {
@@ -3094,6 +3131,14 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 		// Render batched notes
 		if (noteBatchRenderer != null) {
 			noteBatchRenderer.render();
+			// Update progress tracking from renderer
+			final stats:Dynamic = noteBatchRenderer.getStats();
+			amountOfRenderedNotes = stats.drawn;
+			skippedCount = stats.skipped;
+			maxRenderedNotes = stats.maxDrawn;
+			maxSkipped = stats.maxSkipped;
+			mergedCount = stats.merged;
+			maxMerged = stats.maxMerged;
 		}
 
 		safeTime = ((nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp()) - timeout) / shownRealTime * 100;
@@ -3103,6 +3148,27 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 	}
 
 	var spawnedNotesCache:Map<String, Bool> = new Map();
+
+	// Strand-style split chart sync
+	function syncSplit():Void
+	{
+		if (splitParts.length <= 1) return;
+		var active:Int = -1;
+		for (i in 0...splitParts.length) {
+			final p = splitParts[i];
+			if (p.startMs > Conductor.songPosition) break;
+			if (p.endMs >= Conductor.songPosition || active < 0) active = i;
+		}
+		if (active < 0 || active == splitActive) return;
+		splitActive = active;
+		final p = splitParts[active];
+		if (p.speed > 0) {
+			songSpeed = p.speed;
+		}
+		if (p.bpm > 0) {
+			Conductor.bpm = p.bpm;
+		}
+	}
 
 	var index:Int = 0;
 	var noteUpdateJudge:Bool = false;
@@ -5150,6 +5216,18 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 
 	override function destroy()
 	{
+		// Strand-style memory management - dispose NoteStore and NoteBatchRenderer
+		if (Song.noteStore != null) {
+			Song.noteStore.dispose();
+			Song.noteStore = null;
+		}
+		if (noteBatchRenderer != null) {
+			noteBatchRenderer.dispose();
+			noteBatchRenderer = null;
+		}
+		spawnedNotesCache.clear();
+		splitParts = [];
+
 		if (psychlua.CustomSubstate.instance != null)
 		{
 			closeSubState();

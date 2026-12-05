@@ -23,6 +23,7 @@ class NoteBatchRenderer
 	public var viewY:Float = 0;
 	public var viewHeight:Float = 720;
 	public var cullDistance:Float = 2000;
+	public var skipPx:Float = 1; // Strand-style skip pixels
 
 	public function new(skin:NoteSkin, laneCount:Int)
 	{
@@ -43,6 +44,13 @@ class NoteBatchRenderer
 	{
 		if (lane < 0 || lane >= layers.length) return;
 
+		// Strand-style skip pixels - skip notes that are too close together
+		if (skipPx > 1 && Math.abs(y - viewY) < skipPx) {
+			layers[lane].skippedNotes++;
+			layers[lane].maxSkipped = Math.max(layers[lane].maxSkipped, layers[lane].skippedNotes);
+			return;
+		}
+
 		// Frustum culling - skip notes outside view
 		if (y < viewY - cullDistance || y > viewY + viewHeight + cullDistance) return;
 
@@ -56,6 +64,8 @@ class NoteBatchRenderer
 
 		final frame:FlxFrame = skin.getFrameByLane(lane, anim);
 		layers[lane].addQuad(x, y, scaleX, scaleY, rotation, frame);
+		layers[lane].drawnNotes++;
+		layers[lane].maxDrawn = Math.max(layers[lane].maxDrawn, layers[lane].drawnNotes);
 	}
 
 	public function updateView(cameraY:Float, screenHeight:Float):Void
@@ -122,6 +132,20 @@ class NoteBatchRenderer
 
 	public function getRenderBitmap():BitmapData
 		return renderBitmap;
+
+	public function getStats():Dynamic
+	{
+		var drawn:Int = 0, skipped:Int = 0, maxDrawn:Int = 0, maxSkipped:Int = 0, merged:Int = 0, maxMerged:Int = 0;
+		for (layer in layers) {
+			drawn += layer.drawnNotes;
+			skipped += layer.skippedNotes;
+			maxDrawn = Math.max(maxDrawn, layer.maxDrawn);
+			maxSkipped = Math.max(maxSkipped, layer.maxSkipped);
+			merged += layer.mergedNotes;
+			maxMerged = Math.max(maxMerged, layer.maxMerged);
+		}
+		return {drawn: drawn, skipped: skipped, maxDrawn: maxDrawn, maxSkipped: maxSkipped, merged: merged, maxMerged: maxMerged};
+	}
 
 	public function dispose():Void
 	{

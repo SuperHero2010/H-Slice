@@ -15,6 +15,12 @@ class NoteLayer extends FlxSprite
 
 	public var quadData:Array<Float> = [];
 	public var quadCount:Int = 0;
+	public var drawnNotes:Int = 0;
+	public var skippedNotes:Int = 0;
+	public var maxDrawn:Int = 0;
+	public var maxSkipped:Int = 0;
+	public var mergedNotes:Int = 0;
+	public var maxMerged:Int = 0;
 	static inline final QUAD_SIZE:Int = 24; // 6 vertices * 4 floats (x, y, u, v)
 
 	public function new(skin:NoteSkin, lane:Int)
@@ -79,6 +85,12 @@ class NoteLayer extends FlxSprite
 	{
 		quadData = [];
 		quadCount = 0;
+		drawnNotes = 0;
+		skippedNotes = 0;
+		maxDrawn = 0;
+		maxSkipped = 0;
+		mergedNotes = 0;
+		maxMerged = 0;
 	}
 
 	public function getQuadCount():Int

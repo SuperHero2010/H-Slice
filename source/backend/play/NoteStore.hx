@@ -238,6 +238,10 @@ class NoteStore
 			threadDone.wait(5);
 			streaming = false;
 		}
-		for (b in blocks) b.lanes = null;
+		// Strand-style memory management - unload all blocks
+		for (b in blocks) {
+			b.lanes = null;
+		}
+		blocks = [];
 	}
 }
