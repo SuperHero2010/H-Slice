@@ -7,9 +7,6 @@ import lime.system.System;
 import flixel.FlxG;
 import flixel.util.FlxColor;
 
-#if cpp
-@:build(backend.native.NativeMacro.build())
-#end
 class Native
 {
 	public static function __init__():Void
