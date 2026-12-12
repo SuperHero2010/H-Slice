@@ -52,6 +52,14 @@ class SongJsonStream
 		return result;
 	}
 
+	static public inline function parseWithBuilder(filePath:String, builder:NoteBuilder, ?onProgress:Float->Void):Dynamic
+	{
+		var parser = new SongJsonStream(filePath, onProgress);
+		var result = parser.parseWithBuilder(builder);
+		parser.file.close();
+		return result;
+	}
+
 	public function parseWithBuilder(builder:NoteBuilder):Dynamic
 	{
 		this.noteBuilder = builder;
@@ -84,9 +92,15 @@ class SongJsonStream
 	{
 		bufferSize = file.readBytes(buffer, 0, CHUNK_SIZE);
 		bufferPos = 0;
+		filePos += bufferSize;
 		if (onProgress != null && fileSize > 0) {
 			onProgress(filePos / fileSize);
 		}
+	}
+
+	inline function absPos():Int
+	{
+		return filePos - bufferSize + bufferPos;
 	}
 
 	function skipWhitespace():Void
@@ -130,7 +144,7 @@ class SongJsonStream
 				bufferPos--; // put back
 				return parseNumber();
 			default:
-				throw 'Invalid JSON at position $filePos';
+				throw 'Invalid JSON at position ${absPos()}';
 		}
 	}
 
@@ -151,13 +165,12 @@ class SongJsonStream
 
 			if (c == '"'.code)
 			{
-				bufferPos--; // put back quote
 				var key = parseString();
 				lastKey = key; // Track last key for skip detection
 				skipWhitespace();
 
 				var colon = readByte();
-				if (colon != ':'.code) throw 'Expected colon at position $filePos';
+				if (colon != ':'.code) throw 'Expected colon at position ${absPos()}';
 
 				skipWhitespace();
 
@@ -201,7 +214,7 @@ class SongJsonStream
 				}
 				else
 				{
-					throw 'Expected comma or } at position $filePos';
+					throw 'Expected comma or } at position ${absPos()}';
 				}
 			}
 		}
@@ -247,7 +260,7 @@ class SongJsonStream
 			}
 			else
 			{
-				throw 'Expected comma or ] at position $filePos';
+				throw 'Expected comma or ] at position ${absPos()}';
 			}
 		}
 	}
@@ -273,12 +286,11 @@ class SongJsonStream
 			expect('e');
 			return false;
 		}
-		throw 'Expected boolean at position $filePos';
+		throw 'Expected boolean at position ${absPos()}';
 	}
 
 	function parseFloat():Float
 	{
-		bufferPos--; // put back the byte we peeked
 		return parseNumber();
 	}
 
@@ -321,7 +333,7 @@ class SongJsonStream
 			}
 			else
 			{
-				throw 'Expected comma or ] in sectionNotes';
+				throw 'Expected comma or ] in sectionNotes at position ${absPos()}';
 			}
 		}
 	}
@@ -366,7 +378,8 @@ class SongJsonStream
 		if (c == ','.code)
 		{
 			skipWhitespace();
-			type = parseString();
+			if (readByte() == '"'.code) type = parseString();
+			else bufferPos--;
 		}
 		else
 		{
@@ -376,11 +389,11 @@ class SongJsonStream
 		skipWhitespace();
 		expect(']');
 
-		// Add to NoteBuilder
+		// Add to NoteBuilder (match buildCache lane logic)
 		if (noteBuilder != null && !Math.isNaN(time) && lane >= 0) {
 			var laneIndex:Int = Std.int(lane);
-			var right:Bool = sectionMustHit;
-			var finalLane:Int = noteBuilder.laneOf(laneIndex, right);
+			var right:Bool = laneIndex >= 4;
+			var finalLane:Int = noteBuilder.laneOf(laneIndex % 4, right);
 			noteBuilder.add(time, finalLane, length);
 		}
 	}
@@ -427,9 +440,9 @@ class SongJsonStream
 					bracketCount--;
 			}
 
-			if (filePos % (10 * 1024 * 1024) == 0 && log)
+			if (absPos() % (10 * 1024 * 1024) == 0 && log)
 			{
-				Sys.println('Skipping... $filePos bytes');
+				Sys.println('Skipping... ${absPos()} bytes');
 			}
 		}
 	}
@@ -460,7 +473,7 @@ class SongJsonStream
 						var hex = readHex(4);
 						buf.addChar(hex);
 					default:
-						throw 'Invalid escape sequence at position $filePos';
+						throw 'Invalid escape sequence at position ${absPos()}';
 				}
 			}
 			else if (c == '"'.code)
@@ -485,7 +498,7 @@ class SongJsonStream
 				case 48, 49, 50, 51, 52, 53, 54, 55, 56, 57: c - 48; // '0'-'9'
 				case 97, 98, 99, 100, 101, 102: c - 97 + 10; // 'a'-'f'
 				case 65, 66, 67, 68, 69, 70: c - 65 + 10; // 'A'-'F'
-				default: throw 'Invalid hex digit at position $filePos';
+				default: throw 'Invalid hex digit at position ${absPos()}';
 			}
 			result = (result << 4) | digit;
 		}
@@ -566,7 +579,7 @@ class SongJsonStream
 		var c = readByte();
 		if (c != expectedChar.charCodeAt(0))
 		{
-			throw 'Expected $expectedChar at position $filePos';
+			throw 'Expected $expectedChar at position ${absPos()}';
 		}
 	}
 }

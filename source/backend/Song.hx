@@ -195,15 +195,39 @@ class Song
 		#if MODS_ALLOWED
 		if(FileSystem.exists(_lastPath))
 		{
-			// For large files in play mode, use streaming parser
+			// For large files in play mode, stream-parse into a NoteBuilder and build the cache
 			if (SongJson.skipChart)
 			{
 				var fileSize = FileSystem.stat(_lastPath).size;
 				if (fileSize > 100 * 1024 * 1024) // 100MB threshold
 				{
-					SongJsonStream.skipChart = true;
-					var songJson:SwagSong = cast SongJsonStream.parse(_lastPath);
-					return songJson;
+					SongJsonStream.skipChart = false;
+					final builder:NoteBuilder = new NoteBuilder(4);
+					final songJson:SwagSong = cast SongJsonStream.parseWithBuilder(_lastPath, builder);
+					if (songJson != null)
+					{
+						_parseSplitParts(songJson);
+						try {
+							builder.finish();
+							final meta:ChartMeta = new ChartMeta();
+							meta.song = songJson.song;
+							meta.bpm = songJson.bpm;
+							meta.speed = songJson.speed;
+							meta.keys = 4;
+							meta.format = songJson.format;
+							meta.measure(builder);
+							if (songJson.splitParts != null) meta.parts = songJson.splitParts;
+							final cache:BinCache = new BinCache(BinCache.getCachePath());
+							final fileStamp:String = _getFileStamp(_lastPath);
+							final cacheKey:String = '$formattedFolder/$formattedSong';
+							final entry:CacheEntry = cache.store(cacheKey, fileStamp, meta, builder, 4);
+							noteStore = new NoteStore(cache, entry, 10);
+							songJson.notes = [];
+						} catch (e:Dynamic) {
+							trace('Cache build failed: $e');
+						}
+						return songJson;
+					}
 				}
 			}
 			rawData = File.getContent(_lastPath);
@@ -312,24 +336,25 @@ class Song
 			}
 		}
 
-		// Parse splitParts if present
-		if (songJson.splitParts == null && Reflect.hasField(songJson, 'splitParts'))
-		{
-			final parts:Array<Dynamic> = Reflect.field(songJson, 'splitParts');
-			if (parts != null && parts.length > 0)
-			{
-				songJson.splitParts = [];
-				for (p in parts)
-				{
-					final part:backend.ChartMeta.SplitPart = new backend.ChartMeta.SplitPart();
-					part.speed = p.speed != null ? p.speed : 1;
-					part.bpm = p.bpm != null ? p.bpm : 100;
-					part.startMs = p.startMs != null ? p.startMs : 0;
-					part.endMs = p.endMs != null ? p.endMs : 0;
-					songJson.splitParts.push(part);
-				}
-			}
-		}
+		_parseSplitParts(songJson);
 		return songJson;
+	}
+
+	static function _parseSplitParts(songJson:SwagSong):Void
+	{
+		if (songJson.splitParts != null) return;
+		if (!Reflect.hasField(songJson, 'splitParts')) return;
+		final parts:Array<Dynamic> = Reflect.field(songJson, 'splitParts');
+		if (parts == null || parts.length == 0) return;
+		songJson.splitParts = [];
+		for (p in parts)
+		{
+			final part:backend.ChartMeta.SplitPart = new backend.ChartMeta.SplitPart();
+			part.speed = p.speed != null ? p.speed : 1;
+			part.bpm = p.bpm != null ? p.bpm : 100;
+			part.startMs = p.startMs != null ? p.startMs : 0;
+			part.endMs = p.endMs != null ? p.endMs : 0;
+			songJson.splitParts.push(part);
+		}
 	}
 }
