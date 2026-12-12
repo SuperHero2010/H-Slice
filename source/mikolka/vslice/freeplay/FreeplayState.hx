@@ -164,7 +164,7 @@ class FreeplayState extends MusicBeatSubstate
 
 	var grpDifficulties:FlxTypedSpriteGroup<DifficultySprite>;
 	var grpFallbackDifficulty:FlxText;
-	
+
 	var missingTextBG:FlxSprite;
 	var missingText:FlxText;
 
@@ -229,7 +229,7 @@ class FreeplayState extends MusicBeatSubstate
 
 	public static var inNewFreeplayState:Bool = false;
 	public static var configReturned:Bool = false;
-	
+
 	var interpolate = CoolUtil.interpolate;
 	var nFormat = CoolUtil.floatToStringPrecision;
 
@@ -282,7 +282,7 @@ class FreeplayState extends MusicBeatSubstate
 			MemoryUtil.compact();
 			MemoryUtil.disable();
 		}
-		
+
 		//? Psych might've reloaded the mod list. Make sure we select current character's mod for the style
 		var saveBox = VsliceOptions.LAST_MOD;
 		if (ModsHelper.isModDirEnabled(saveBox.mod_dir))
@@ -656,7 +656,7 @@ class FreeplayState extends MusicBeatSubstate
 		missingTextBG = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		missingTextBG.alpha = 0.6;
 		missingTextBG.visible = false;
-		
+
 		missingText = new FlxText(50, 0, FlxG.width - 100, '', 24);
 		missingText.setFormat(OldPaths.font("vcr.ttf"), 24, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		missingText.scrollFactor.set();
@@ -816,7 +816,7 @@ class FreeplayState extends MusicBeatSubstate
 		add(missingText);
 		missingTextBG.cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 		missingText.cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
-	
+
 		if (ClientPrefs.data.disableGC && !MemoryUtil.isGcEnabled) {
 			MemoryUtil.enable();
 			MemoryUtil.collect(true);
@@ -1338,7 +1338,7 @@ class FreeplayState extends MusicBeatSubstate
 	function tryOpenCharSelect():Void
 	{
 		// Check if we have ACCESS to character select!
-		if (Main.debugBuild) 
+		if (Main.debugBuild)
 		{
 			trace('Is Pico unlocked? ${PlayerRegistry.instance.fetchEntry('pico')?.isUnlocked()}');
 			trace('Number of characters: ${PlayerRegistry.instance.countUnlockedCharacters()}');
@@ -1534,7 +1534,7 @@ class FreeplayState extends MusicBeatSubstate
 		// trace('touchPad: ${touchPad != null}');
 		if (configReturned) {
 			controls.isInSubstate = true;
-			
+
 			addTouchPad('UP_DOWN', 'A_B_X_F');
 			addTouchPadCamera();
 			trace(touchPad);
@@ -1543,7 +1543,7 @@ class FreeplayState extends MusicBeatSubstate
 			configReturned = false;
 		}
 		#end
-		
+
 		if (charSelectHint != null)
 		{
 			hintTimer += elapsed * 2;
@@ -1580,7 +1580,7 @@ class FreeplayState extends MusicBeatSubstate
 		}
 		#end // ^<-- FEATURE_DEBUG_FUNCTIONS
 
-		if (FunkinControls.FREEPLAY_CHAR || (TouchUtil.overlapsComplex(djTouchHitbox) && TouchUtil.justReleased && !SwipeUtil.swipeAny) && !busy) 
+		if (FunkinControls.FREEPLAY_CHAR || (TouchUtil.overlapsComplex(djTouchHitbox) && TouchUtil.justReleased && !SwipeUtil.swipeAny) && !busy)
 		{
 			tryOpenCharSelect();
 		}
@@ -1901,7 +1901,7 @@ class FreeplayState extends MusicBeatSubstate
 				}
 			#if TOUCH_CONTROLS_ALLOWED } catch (e:haxe.Exception) {
 				// trace(e.message);
-				
+
 				if (touchPad != null) { // idk but it erases the vpad, hopefully this fixes it
 					// trace("touchPad is alive");
 					removeTouchPad();
@@ -1942,7 +1942,7 @@ class FreeplayState extends MusicBeatSubstate
 	function changeDiff(change:Int = 0, force:Bool = false):Void
 	{
 		touchTimer = 0;
-		
+
 		missingText.visible = false;
 		missingTextBG.visible = false;
 
@@ -2117,8 +2117,8 @@ class FreeplayState extends MusicBeatSubstate
 	{
 		// We don't have a good way to do this in psych
 		// ? yet instVariants
-		
-	
+
+
 		if (cap.songData.instVariants.length > 0 && cap.songData.instVariants[0] != "")
 		{
 		  var instrumentalIds = ["default"].concat(cap.songData.instVariants);
@@ -2139,12 +2139,12 @@ class FreeplayState extends MusicBeatSubstate
 	function openInstrumentalList(cap:SongMenuItem, instrumentalIds:Array<String>):Void
 		{
 		  busy = true;
-	  
+
 		  capsuleOptionsMenu = new CapsuleOptionsMenu(this, cap.x + 175, cap.y + 115, instrumentalIds);
 		  capsuleOptionsMenu.cameras = [funnyCam];
 		  capsuleOptionsMenu.zIndex = 10000;
 		  add(capsuleOptionsMenu);
-	  
+
 		  capsuleOptionsMenu.onConfirm = function(targetInstId:String) {
 			capsuleOnConfirmDefault(cap, targetInstId);
 		  };
@@ -2155,7 +2155,7 @@ class FreeplayState extends MusicBeatSubstate
 	public function cleanupCapsuleOptionsMenu():Void
 	{
 		this.busy = false;
-	  
+
 		if (capsuleOptionsMenu != null)
 		{
 		remove(capsuleOptionsMenu);
@@ -2189,7 +2189,7 @@ class FreeplayState extends MusicBeatSubstate
 				MemoryUtil.collect(true);
 				MemoryUtil.disable();
 			}
-			PlayState.SONG = Song.loadFromJson(poop, false, songLowercase);
+			PlayState.SONG = Song.loadFromJson(poop, true, songLowercase);
 			PlayState.isStoryMode = false;
 			PlayState.storyDifficulty = diffId;
 
@@ -2203,9 +2203,9 @@ class FreeplayState extends MusicBeatSubstate
 			}
 			busy = false;
 			letterSort.inputEnabled = true;
-			
+
 			FlxG.sound.play(Paths.sound('cancelMenu'), ClientPrefs.data.sfxVolume);
-			
+
 			var errorStr:String = e.message;
 			if(errorStr.contains('There is no TEXT asset with an ID of')) errorStr = 'Missing file: ' + errorStr.substring(errorStr.indexOf(songLowercase), errorStr.length-1); //Missing chart
 			else errorStr += '\n\n' + e.stack;
@@ -2385,7 +2385,7 @@ class FreeplayState extends MusicBeatSubstate
 				}
 			});
 		}
-		
+
 		if (curSelected == 0 || !isLoadedInst) {
 			FunkinSound.playMusic('freeplayRandom', {
 				startingVolume: 0.0,

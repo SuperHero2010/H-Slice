@@ -55,16 +55,10 @@ class SongJsonStream
 	static public inline function parseWithBuilder(filePath:String, builder:NoteBuilder, ?onProgress:Float->Void):Dynamic
 	{
 		var parser = new SongJsonStream(filePath, onProgress);
-		var result = parser.parseWithBuilder(builder);
+		parser.noteBuilder = builder;
+		var result = parser.doParse();
+		parser.noteBuilder = null;
 		parser.file.close();
-		return result;
-	}
-
-	public function parseWithBuilder(builder:NoteBuilder):Dynamic
-	{
-		this.noteBuilder = builder;
-		var result = doParse();
-		this.noteBuilder = null;
 		return result;
 	}
 

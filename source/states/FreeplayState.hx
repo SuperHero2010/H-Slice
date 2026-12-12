@@ -60,12 +60,12 @@ class FreeplayState extends MusicBeatState
 	{
 		Paths.clearStoredMemory();
 		Paths.clearUnusedMemory();
-		
+
 		if (ClientPrefs.data.disableGC) {
 			MemoryUtil.compact();
 			MemoryUtil.disable();
 		}
-		
+
 		persistentUpdate = true;
 		PlayState.isStoryMode = false;
 		WeekData.reloadWeekFiles(false);
@@ -134,7 +134,7 @@ class FreeplayState extends MusicBeatState
 			Mods.currentModDirectory = songs[i].folder;
 			var icon:HealthIcon = new HealthIcon(songs[i].songCharacter);
 			icon.sprTracker = songText;
-			
+
 			// too laggy with a lot of songs, so i had to recode the logic for it
 			songText.visible = songText.active = songText.isMenuItem = false;
 			icon.visible = icon.active = false;
@@ -170,7 +170,7 @@ class FreeplayState extends MusicBeatState
 		missingTextBG.alpha = 0.6;
 		missingTextBG.visible = false;
 		add(missingTextBG);
-		
+
 		missingText = new FlxText(50, 0, FlxG.width - 100, '', 24);
 		missingText.setFormat(Paths.font("vcr.ttf"), 24, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		missingText.scrollFactor.set();
@@ -197,24 +197,24 @@ class FreeplayState extends MusicBeatState
 		bottomText.scrollFactor.set();
 		bottomText.antialiasing = ClientPrefs.data.antialiasing;
 		add(bottomText);
-		
+
 		player = new MusicPlayer(this);
 		add(player);
-		
+
 		changeSelection();
 		updateTexts();
 		super.create();
-		
+
 		#if debug trace(fromResultState); #end
 		if (fromResultState && !ClientPrefs.data.vsliceFreeplay && (!FlxG.sound.music.playing || FlxG.sound.music.volume == 0)) {
 			FlxG.sound.playMusic(Paths.music('freakyMenu'), ClientPrefs.data.bgmVolume);
 			fromResultState = false;
 		}
-		
+
 		#if TOUCH_CONTROLS_ALLOWED
 		addTouchPad('LEFT_FULL', 'A_B_X_Y');
 		#end
-		
+
 		if (ClientPrefs.data.disableGC && !MemoryUtil.isGcEnabled) {
 			MemoryUtil.enable();
 			MemoryUtil.collect(true);
@@ -226,7 +226,7 @@ class FreeplayState extends MusicBeatState
 		changeSelection(0, false);
 		persistentUpdate = true;
 		super.closeSubState();
-		
+
 		#if TOUCH_CONTROLS_ALLOWED
 		removeTouchPad();
 		addTouchPad('LEFT_FULL', 'A_B_X_Y');
@@ -274,7 +274,7 @@ class FreeplayState extends MusicBeatState
 		// ratingSplit = Std.string(CoolUtil.floorDecimal(lerpRating * 100, 2)).split('.');
 		// if(ratingSplit.length < 2) //No decimals, add an empty space
 		// 	ratingSplit.push('');
-		
+
 		// while(ratingSplit[1].length < 2) //Less than 2 decimals in it, add decimals then
 		// 	ratingSplit[1] += '0';
 
@@ -286,20 +286,20 @@ class FreeplayState extends MusicBeatState
 		{
 			scoreText.text = Language.getPhrase('personal_best', 'PERSONAL BEST: {1} ({2}%)', [lerpScore, ratingFormat]);
 			positionHighscore();
-			
+
 			if(songs.length > 1)
 			{
 				if(FlxG.keys.justPressed.HOME)
 				{
 					curSelected = 0;
 					changeSelection();
-					holdTime = 0;	
+					holdTime = 0;
 				}
 				else if(FlxG.keys.justPressed.END)
 				{
 					curSelected = songs.length - 1;
 					changeSelection();
-					holdTime = 0;	
+					holdTime = 0;
 				}
 				if (controls.UI_UP_P || controls.UI_DOWN_P)
 				{
@@ -355,7 +355,7 @@ class FreeplayState extends MusicBeatState
 				FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
 				FlxTween.tween(FlxG.sound.music, {volume: ClientPrefs.data.bgmVolume}, 1);
 			}
-			else 
+			else
 			{
 				persistentUpdate = false;
 				FlxG.sound.play(Paths.sound('cancelMenu'), ClientPrefs.data.sfxVolume);
@@ -393,23 +393,23 @@ class FreeplayState extends MusicBeatState
 						MemoryUtil.enable();
 						MemoryUtil.collect(true);
 					}
-	
+
 					var errorStr:String = e.message;
 					if(errorStr.contains('There is no TEXT asset with an ID of')) errorStr = 'Missing file: ' + errorStr.substring(errorStr.indexOf(songLowercase), errorStr.length-1); //Missing chart
 					else errorStr += '\n\n' + e.stack;
-	
+
 					missingText.text = 'ERROR WHILE LOADING CHART:\n$errorStr';
 					missingText.screenCenter(Y);
 					missingText.visible = true;
 					missingTextBG.visible = true;
 					FlxG.sound.play(Paths.sound('cancelMenu'), ClientPrefs.data.sfxVolume);
 					trace('ERROR! ${missingText.text}');
-	
+
 					updateTexts(elapsed);
 					super.update(elapsed);
 					return;
 				}
-				
+
 				if (PlayState.SONG.needsVoices)
 				{
 					vocals = new FlxSound();
@@ -418,7 +418,7 @@ class FreeplayState extends MusicBeatState
 						var playerVocals:String = getVocalFromCharacter(PlayState.SONG.player1);
 						var loadedVocals = Paths.voices(PlayState.SONG.song, (playerVocals != null && playerVocals.length > 0) ? playerVocals : 'Player');
 						if(loadedVocals == null) loadedVocals = Paths.voices(PlayState.SONG.song);
-						
+
 						if(loadedVocals != null && loadedVocals.length > 0)
 						{
 							vocals.loadEmbedded(loadedVocals);
@@ -434,14 +434,14 @@ class FreeplayState extends MusicBeatState
 					{
 						vocals = FlxDestroyUtil.destroy(vocals);
 					}
-					
+
 					opponentVocals = new FlxSound();
 					try
 					{
 						//trace('please work...');
 						var oppVocals:String = getVocalFromCharacter(PlayState.SONG.player2);
 						var loadedVocals = Paths.voices(PlayState.SONG.song, (oppVocals != null && oppVocals.length > 0) ? oppVocals : 'Opponent');
-						
+
 						if(loadedVocals != null && loadedVocals.length > 0)
 						{
 							opponentVocals.loadEmbedded(loadedVocals);
@@ -488,7 +488,7 @@ class FreeplayState extends MusicBeatState
 					MemoryUtil.collect(true);
 					MemoryUtil.disable();
 				}
-				Song.loadFromJson(poop, false, songLowercase);
+				Song.loadFromJson(poop, true, songLowercase);
 				PlayState.isStoryMode = false;
 				PlayState.storyDifficulty = curDifficulty;
 
@@ -537,7 +537,7 @@ class FreeplayState extends MusicBeatState
 		updateTexts(elapsed);
 		super.update(elapsed);
 	}
-	
+
 	function getVocalFromCharacter(char:String)
 	{
 		try
@@ -574,7 +574,7 @@ class FreeplayState extends MusicBeatState
 		#end
 
 		lastDifficultyName = Difficulty.getString(curDifficulty, false);
-		
+
 		if (Difficulty.list.length > 1)
 			diffText.text = '< ' + Difficulty.getString(curDifficulty).toUpperCase() + ' >';
 		else
@@ -615,11 +615,11 @@ class FreeplayState extends MusicBeatState
 				iconArray[num].alpha = 1;
 			}
 		}
-		
+
 		Mods.currentModDirectory = songs[curSelected].folder;
 		PlayState.storyWeek = songs[curSelected].week;
 		Difficulty.loadFromWeek();
-		
+
 		savedDiff = songs[curSelected].lastDifficulty;
 		lastDiff = Difficulty.list.indexOf(lastDifficultyName);
 		if(savedDiff != null && !Difficulty.list.contains(savedDiff) && Difficulty.list.contains(savedDiff))

@@ -49,7 +49,7 @@ class StoryMenuState extends MusicBeatState
 	public function new(?stickers:StickerSubState = null)
 	{
 		super();
-	  
+
 		if (stickers != null)
 		{
 			stickerSubState = stickers;
@@ -64,7 +64,7 @@ class StoryMenuState extends MusicBeatState
 			{
 			  //this.persistentUpdate = true;
 			  //this.persistentDraw = true;
-		
+
 			  openSubState(stickerSubState);
 			  ModsHelper.clearStoredWithoutStickers();
 			  stickerSubState.degenStickers();
@@ -182,7 +182,7 @@ class StoryMenuState extends MusicBeatState
 			lastDifficultyName = Difficulty.getDefault();
 		}
 		curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
-		
+
 		sprDifficulty = new FlxSprite(0, leftArrow.y);
 		sprDifficulty.antialiasing = ClientPrefs.data.antialiasing;
 		difficultySelectors.add(sprDifficulty);
@@ -253,7 +253,7 @@ class StoryMenuState extends MusicBeatState
 		{
 			lerpScore = Math.floor(FlxMath.lerp(intendedScore, lerpScore, Math.exp(-elapsed * 30)));
 			if(Math.abs(intendedScore - lerpScore) < 10) lerpScore = intendedScore;
-	
+
 			scoreText.text = Language.getPhrase('week_score', 'LEVEL SCORE: {1}', [lerpScore]);
 		}
 
@@ -329,7 +329,7 @@ class StoryMenuState extends MusicBeatState
 		}
 
 		super.update(elapsed);
-		
+
 		var offY:Float = grpWeekText.members[curWeek].targetY;
 		for (num => item in grpWeekText.members)
 			item.y = FlxMath.lerp(item.targetY - offY + 480, item.y, Math.exp(-elapsed * 10.2));
@@ -362,13 +362,13 @@ class StoryMenuState extends MusicBeatState
 				PlayState.storyCampaignTitle = txtWeekTitle.text;
 				if(PlayState.storyCampaignTitle == "") PlayState.storyCampaignTitle = "Unnamed week";
 				selectedWeek = true;
-	
+
 				var diffic = Difficulty.getFilePath(curDifficulty);
 				if(diffic == null) diffic = '';
-	
+
 				PlayState.storyDifficulty = curDifficulty;
-	
-				Song.loadFromJson(PlayState.storyPlaylist[0].toLowerCase() + diffic, false, PlayState.storyPlaylist[0].toLowerCase());
+
+				Song.loadFromJson(PlayState.storyPlaylist[0].toLowerCase() + diffic, true, PlayState.storyPlaylist[0].toLowerCase());
 				PlayState.campaignScore = 0;
 				PlayState.campaignMisses = 0;
 			}
@@ -377,7 +377,7 @@ class StoryMenuState extends MusicBeatState
 				trace('ERROR! $e');
 				return;
 			}
-			
+
 			if (stopspamming == false)
 			{
 				FlxG.sound.play(Paths.sound('confirmMenu'), ClientPrefs.data.sfxVolume);
@@ -403,7 +403,7 @@ class StoryMenuState extends MusicBeatState
 				#if !SHOW_LOADING_SCREEN FlxG.sound.music.stop(); #end
 				LoadingState.loadAndSwitchState(new PlayState(), true);
 			});
-			
+
 			#if (MODS_ALLOWED && DISCORD_ALLOWED)
 			DiscordClient.loadModRPC();
 			#end
