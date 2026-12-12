@@ -195,42 +195,30 @@ class Song
 		#if MODS_ALLOWED
 		if(FileSystem.exists(_lastPath))
 		{
-			// For large files in play mode, stream-parse into a NoteBuilder and build the cache
-			if (SongJson.skipChart)
+			rawData = File.getContent(_lastPath);
+
+			// For large files in play mode, parse notes to build the binary cache
+			if (forPlay && SongJson.skipChart)
 			{
 				var fileSize = FileSystem.stat(_lastPath).size;
 				if (fileSize > 100 * 1024 * 1024) // 100MB threshold
 				{
-					SongJsonStream.skipChart = false;
-					final builder:NoteBuilder = new NoteBuilder(4);
-					final songJson:SwagSong = cast SongJsonStream.parseWithBuilder(_lastPath, builder);
-					if (songJson != null)
+					SongJson.skipChart = false;
+					final bigSong:SwagSong = rawData != null ? parseJSON(rawData, jsonInput) : null;
+					SongJson.skipChart = forPlay;
+					if (bigSong != null)
 					{
-						_parseSplitParts(songJson);
+						_parseSplitParts(bigSong);
 						try {
-							builder.finish();
-							final meta:ChartMeta = new ChartMeta();
-							meta.song = songJson.song;
-							meta.bpm = songJson.bpm;
-							meta.speed = songJson.speed;
-							meta.keys = 4;
-							meta.format = songJson.format;
-							meta.measure(builder);
-							if (songJson.splitParts != null) meta.parts = songJson.splitParts;
-							final cache:BinCache = new BinCache(BinCache.getCachePath());
-							final fileStamp:String = _getFileStamp(_lastPath);
-							final cacheKey:String = '$formattedFolder/$formattedSong';
-							final entry:CacheEntry = cache.store(cacheKey, fileStamp, meta, builder, 4);
-							noteStore = new NoteStore(cache, entry, 10);
-							songJson.notes = [];
+							buildCache(bigSong, formattedFolder, formattedSong, _lastPath);
+							bigSong.notes = [];
 						} catch (e:Dynamic) {
 							trace('Cache build failed: $e');
 						}
-						return songJson;
+						return bigSong;
 					}
 				}
 			}
-			rawData = File.getContent(_lastPath);
 		}
 		else
 		#end
@@ -298,7 +286,8 @@ class Song
 		if (song.splitParts != null) meta.parts = song.splitParts;
 
 		// Store in cache
-		cache.store(cacheKey, fileStamp, meta, builder, 4); // 4 threads
+		final entry:CacheEntry = cache.store(cacheKey, fileStamp, meta, builder, 4); // 4 threads
+		if (entry != null) noteStore = new NoteStore(cache, entry, 10);
 	}
 
 	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1'):SwagSong
