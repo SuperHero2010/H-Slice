@@ -25,7 +25,6 @@
 package backend;
 
 import haxe.Timer;
-import haxe.ds.Vector;
 
 /**
 	An implementation of JSON parser in Haxe.
@@ -59,12 +58,9 @@ class SongJson {
 	function new(str:String) {
 		this.str = str;
 		this.pos = 0;
-		this.bracketMode = 0;
 	}
 
 	var prepareSkipMode:Bool = false;
-	var skipMode:Bool = false;
-	var skipDone:Bool = false;
 
 	function doParse():Dynamic {
 		var result = parseRec();
@@ -86,10 +82,6 @@ class SongJson {
 	var comma:Null<Bool> = null;
 	var save:Int = 0;
 
-	var bracketMode:Int = 0; // 0, 1 = inside notes, 2 = exit notes
-	var b_p:Vector<Null<Int>> = new Vector<Null<Int>>(4, null); // it's for "[", "]", "{", "}".
-	var b_s:Vector<Null<Int>> = new Vector<Null<Int>>(4, null); // it's for "[", "]", "{", "}".
-	final skipPattern:String = "[]{}";
 
 	var objLayer:Int = -1;
 	var obj:Array<Dynamic> = [];
@@ -104,84 +96,6 @@ class SongJson {
 			if(obj[objLayer + 1] != null) obj[objLayer + 1] == null;
 			if(arr[arrLayer + 1] != null) arr[arrLayer + 1] == null;
 			c = nextChar();
-			if (skipMode) {
-				showProgress();
-
-				var bracketCount = 0;
-				var inString = false;
-				var escapeNext = false;
-
-				while (pos < str.length) {
-					var nextBracket = -1;
-					var minPos = str.length;
-					for (bracketChar in ['[', ']', '{', '}']) {
-						var found = str.indexOf(bracketChar, pos);
-						if (found != -1 && found < minPos) {
-							minPos = found;
-							nextBracket = bracketChar.charCodeAt(0);
-						}
-					}
-
-					if (nextBracket == -1) {
-						prepareSkipMode = skipMode = false;
-						break;
-					}
-
-					var checkPos = pos;
-					var inStringSection = false;
-					var escapeNextSection = false;
-
-					while (checkPos <= minPos) {
-						var qc = StringTools.fastCodeAt(str, checkPos);
-
-						if (escapeNextSection) {
-							escapeNextSection = false;
-							checkPos++;
-							continue;
-						}
-
-						if (qc == '\\'.code) {
-							escapeNextSection = true;
-							checkPos++;
-							continue;
-						}
-
-						if (qc == '"'.code) {
-							inStringSection = !inStringSection;
-						}
-
-						if (!inStringSection) {
-							if (qc == '['.code)
-								bracketCount++;
-							else if (qc == ']'.code)
-								bracketCount--;
-							else if (qc == '{'.code)
-								bracketCount++;
-							else if (qc == '}'.code)
-								bracketCount--;
-						}
-
-						checkPos++;
-					}
-
-					pos = minPos + 1;
-
-					if (bracketCount == 0) {
-						prepareSkipMode = skipMode = false;
-						comma = true;
-						skipDone = true;
-						break;
-					}
-
-					if (pos % 100000 == 0)
-						showProgress();
-				}
-
-				if (skipDone)
-					return [];
-				continue;
-			}
-
 			switch (c) {
 				case ' '.code, '\r'.code, '\n'.code, '\t'.code:
 				// loop
@@ -212,7 +126,7 @@ class SongJson {
 							case '"'.code:
 								if (field != null || comma) invalidChar();
 								field = parseString();
-								#if debug if (!skipMode) trace('field: $field'); #end
+								#if debug trace('field: $field'); #end
 								if (skipChart && field == "notes") prepareSkipMode = true;
 							default:
 								invalidChar();
@@ -220,20 +134,28 @@ class SongJson {
 					}
 				case '['.code:
 					if (prepareSkipMode) {
-						var chrode:Int = 0;
-
-						do {
-							chrode = nextChar();
-							if (chrode == ']'.code) {
-								if (comma == false) invalidChar();
-								comma = null; prepareSkipMode = false;
-								return [];
+						prepareSkipMode = false;
+						var depth = 1;
+						var inStr = false;
+						var esc = false;
+						while (pos < str.length) {
+							var ch = StringTools.fastCodeAt(str, pos);
+							pos++;
+							if (inStr) {
+								if (esc) esc = false;
+								else if (ch == '\\'.code) esc = true;
+								else if (ch == '"'.code) inStr = false;
+							} else {
+								if (ch == '"'.code) inStr = true;
+								else if (ch == '['.code || ch == '{'.code) depth++;
+								else if (ch == ']'.code || ch == '}'.code) {
+									depth--;
+									if (depth == 0) break;
+								}
 							}
-						} while (chrode == ' '.code || chrode == '\r'.code || chrode == '\n'.code || chrode == '\t'.code);
-
-						skipMode = true;
-						#if debug trace('skipMode activated at $pos'); #end
-						continue;
+						}
+						comma = null;
+						return [];
 					}
 					arr[++arrLayer] = [];
 					comma = null;

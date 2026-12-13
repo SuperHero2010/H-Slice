@@ -6,6 +6,7 @@ import backend.SongJson;
 import backend.cache.BinCache;
 import backend.cache.CacheEntry;
 import backend.chart.NoteBuilder;
+import backend.chart.ChartLoader;
 import backend.play.NoteStore;
 import lime.utils.Assets;
 
@@ -156,69 +157,49 @@ class Song
 		var formattedSong:String = Paths.formatToSongPath(jsonInput);
 		_lastPath = Paths.json('$formattedFolder/$formattedSong');
 
-		// Try binary cache first for play mode
+		// For play mode, use the binary cache system directly (strand-style).
+		// This parses JSON straight into NoteBuilder -> BinCache, never creating a SwagSong.
 		if (forPlay)
 		{
-			try {
-				final cache:BinCache = new BinCache(BinCache.getCachePath());
-				final fileStamp:String = _getFileStamp(_lastPath);
-				final cacheKey:String = '$formattedFolder/$formattedSong';
-				final entry:CacheEntry = cache.find(cacheKey, fileStamp);
+			#if MODS_ALLOWED
+			if (FileSystem.exists(_lastPath))
+			{
+				try {
+					final cache:BinCache = new BinCache(BinCache.getCachePath());
+					final cacheKey:String = '$formattedFolder/$formattedSong';
+					final entry:CacheEntry = ChartLoader.entryFor(cache, cacheKey, [_lastPath], 4);
 
-				if (entry != null)
-				{
-					// Use binary cache - create NoteStore for streaming
-					noteStore = new NoteStore(cache, entry, 10); // 10ms merge window
-					// Return minimal song data for compatibility
-					final song:SwagSong = {
-						song: formattedSong,
-						notes: [],
-						events: [],
-						bpm: entry.meta != null ? entry.meta.bpm : 100,
-						needsVoices: true,
-						speed: entry.meta != null ? entry.meta.speed : 1,
-						offset: 0,
-						player1: 'bf',
-						player2: 'dad',
-						gfVersion: 'gf',
-						stage: 'stage',
-						format: 'psych_v1',
-						splitParts: entry.meta != null ? entry.meta.parts : null
-					};
-					return song;
+					if (entry != null)
+					{
+						noteStore = new NoteStore(cache, entry, 10); // 10ms merge window
+						final song:SwagSong = {
+							song: formattedSong,
+							notes: [],
+							events: [],
+							bpm: entry.meta != null ? entry.meta.bpm : 100,
+							needsVoices: true,
+							speed: entry.meta != null ? entry.meta.speed : 1,
+							offset: 0,
+							player1: 'bf',
+							player2: 'dad',
+							gfVersion: 'gf',
+							stage: 'stage',
+							format: 'psych_v1',
+							splitParts: entry.meta != null ? entry.meta.parts : null
+						};
+						return song;
+					}
+				} catch (e:Dynamic) {
+					trace('Binary cache load failed: $e');
 				}
-			} catch (e:Dynamic) {
-				trace('Cache load failed: $e');
 			}
+			#end
 		}
 
 		#if MODS_ALLOWED
 		if(FileSystem.exists(_lastPath))
 		{
 			rawData = File.getContent(_lastPath);
-
-			// For large files in play mode, parse notes to build the binary cache
-			if (forPlay && SongJson.skipChart)
-			{
-				var fileSize = FileSystem.stat(_lastPath).size;
-				if (fileSize > 100 * 1024 * 1024) // 100MB threshold
-				{
-					SongJson.skipChart = false;
-					final bigSong:SwagSong = rawData != null ? parseJSON(rawData, jsonInput) : null;
-					SongJson.skipChart = forPlay;
-					if (bigSong != null)
-					{
-						_parseSplitParts(bigSong);
-						try {
-							buildCache(bigSong, formattedFolder, formattedSong, _lastPath);
-							bigSong.notes = [];
-						} catch (e:Dynamic) {
-							trace('Cache build failed: $e');
-						}
-						return bigSong;
-					}
-				}
-			}
 		}
 		else
 		#end
@@ -226,7 +207,7 @@ class Song
 
 		final song:SwagSong = rawData != null ? parseJSON(rawData, jsonInput) : null;
 
-		// Build cache if in play mode and we have a valid song
+		// Build cache if in play mode and we have a valid song (fallback path)
 		if (forPlay && song != null)
 		{
 			try {
