@@ -3,7 +3,7 @@ package backend.chart;
 import backend.cache.BinCache;
 import backend.cache.CacheEntry;
 import backend.ChartMeta;
-import backend.SplitPart;
+import backend.ChartMeta.SplitPart;
 
 class ChartLoader
 {
