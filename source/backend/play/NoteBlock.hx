@@ -23,6 +23,7 @@ class LaneData
 	public var times:Array<Float> = [];
 	public var cum:Array<Float> = [];
 	public var lens:Array<Float> = null;
+	public var types:Array<Int> = null; // Note type flags: bit 0=altAnim, bit 1=gfNote, bit 2=noAnim
 	public var n:Int = 0;
 
 	public function new() {}

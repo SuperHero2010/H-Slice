@@ -10,6 +10,7 @@ class NoteCodec
 {
 	static inline final HAS_COUNTS:Int = 1;
 	static inline final HAS_LENS:Int = 2;
+	static inline final HAS_TYPES:Int = 4;
 
 	public static inline final LZMA_LEVEL:Int = 9;
 
@@ -22,6 +23,7 @@ class NoteCodec
 			for (i in from[l]...to[l]) {
 				if (lane.counts[i] != 1) flags |= HAS_COUNTS;
 				if (lane.lens[i] != 0) flags |= HAS_LENS;
+				if (lane.types[i] != 0) flags |= HAS_TYPES;
 			}
 		}
 		out.byte(flags);
@@ -43,6 +45,10 @@ class NoteCodec
 		if (flags & HAS_LENS != 0) for (l in 0...b.laneCount) {
 			final lane = b.lanes[l];
 			for (i in from[l]...to[l]) out.num(lane.lens[i]);
+		}
+		if (flags & HAS_TYPES != 0) for (l in 0...b.laneCount) {
+			final lane = b.lanes[l];
+			for (i in from[l]...to[l]) out.int(lane.types[i]);
 		}
 		return out.done();
 	}
@@ -102,6 +108,14 @@ class NoteCodec
 			for (i in 0...n) c[i] = r.num();
 			lens.push(c);
 		}
+		final types:Array<Array<Int>> = [];
+		if (flags & HAS_TYPES != 0) for (l in 0...laneCount) {
+			final n:Int = sizes[l];
+			final tp:Array<Int> = [];
+			if (n > 0) tp[n - 1] = 0;
+			for (i in 0...n) tp[i] = r.int();
+			types.push(tp);
+		}
 
 		final mergeUs:Float = mergeMs > 0 ? mergeMs * 1000 : 0;
 		final outLanes:Array<LaneData> = [];
@@ -111,11 +125,13 @@ class NoteCodec
 			final src:Array<Float> = timesUs[l];
 			final cnt:Array<Int> = counts.length > 0 ? counts[l] : null;
 			final ln:Array<Float> = lens.length > 0 ? lens[l] : null;
+			final tp:Array<Int> = types.length > 0 ? types[l] : null;
 			final n:Int = sizes[l];
 			final lane:LaneData = new LaneData();
 			final times:Array<Float> = [];
 			final cum:Array<Float> = [];
 			final outLens:Array<Float> = ln != null ? [] : null;
+			final outTypes:Array<Int> = tp != null ? [] : null;
 			var w:Int = 0;
 			var run:Float = 0;
 			var i:Int = 0;
@@ -123,11 +139,13 @@ class NoteCodec
 				final start:Float = src[i];
 				var c:Float = cnt != null ? cnt[i] : 1;
 				var hold:Float = ln != null ? ln[i] : 0;
+				var type:Int = tp != null ? tp[i] : 0;
 				var j:Int = i + 1;
 				if (mergeUs > 0) {
 					while (j < n && src[j] - start < mergeUs) {
 						c += cnt != null ? cnt[j] : 1;
 						if (ln != null && ln[j] > hold) hold = ln[j];
+						type |= tp != null ? tp[j] : 0;
 						j++;
 					}
 				}
@@ -135,6 +153,7 @@ class NoteCodec
 				times[w] = start / 1000;
 				cum[w] = run;
 				if (outLens != null) outLens[w] = hold / 1000;
+				if (outTypes != null) outTypes[w] = type;
 				w++;
 				i = j;
 			}
@@ -142,6 +161,7 @@ class NoteCodec
 			lane.times = times;
 			lane.cum = cum;
 			lane.lens = outLens;
+			lane.types = outTypes;
 			total += run;
 			shown += w;
 			outLanes.push(lane);

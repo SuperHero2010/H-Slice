@@ -10,7 +10,7 @@ class OptimizeSettingsSubState extends BaseOptionsMenu
 		#if DISCORD_ALLOWED
 		DiscordClient.changePresence("Optimizations Menu", null);
 		#end
-		
+
 		title = 'Optimizations';
 		rpcTitle = 'Optimization Settings Menu'; //for Discord Rich Presence
 
@@ -39,7 +39,7 @@ class OptimizeSettingsSubState extends BaseOptionsMenu
 		 	'keepNotes',
 		 	BOOL);
 		addOption(option);
-		
+
         var option:Option = new Option('Sort Notes:',
 			"If checked, the notes array is sorted every frame when notes are added.\nUnchecking improves performance, especially if a lot of notes are displayed.\nDefault: \"After Note Finalized\"",
 			'sortNotes',
@@ -151,6 +151,12 @@ class OptimizeSettingsSubState extends BaseOptionsMenu
         var option:Option = new Option('Disable Garbage Collector',
 			"If checked, You can play the main game without GC lag.\nIt only works on loading/playing charts.",
 			'disableGC',
+			BOOL);
+		addOption(option);
+
+        var option:Option = new Option('GPU Batch Rendering',
+			"If checked, you can play the main game without lag (GPU Batch Rendering eliminates lag).\nIt only works on loading/playing charts.",
+			'gpuBatchRenderer',
 			BOOL);
 		addOption(option);
 

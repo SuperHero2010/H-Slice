@@ -168,6 +168,7 @@ class PlayState extends MusicBeatState
 	public var sustainAnim:Bool = ClientPrefs.data.holdAnim;
 	private var skipNotes:NoteGroup;
 	public var noteBatchRenderer:backend.play.NoteBatchRenderer = null;
+	public var gpuBatchRenderer:Bool = ClientPrefs.data.gpuBatchRenderer;
 
 	public var skipGhostNotes:Bool = ClientPrefs.data.skipGhostNotes;
 	public var ghostNotesCaught:Int = 0;
@@ -1977,11 +1978,13 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 		skipNotes = new NoteGroup();
 		notesGroup.add(notes);
 
-		// Initialize batch renderer
-		final skinPath:String = songData.arrowSkin != null ? songData.arrowSkin : 'noteSkins/NOTE_assets';
-		final skin:backend.play.NoteSkin = backend.play.NoteSkin.load(skinPath);
-		if (skin != null) {
-			noteBatchRenderer = new backend.play.NoteBatchRenderer(skin, 8); // 8 lanes (4 player + 4 opponent)
+		// Initialize batch renderer (only if GPU batch rendering enabled)
+		if (gpuBatchRenderer) {
+			final skinPath:String = songData.arrowSkin != null ? songData.arrowSkin : 'noteSkins/NOTE_assets';
+			final skin:backend.play.NoteSkin = backend.play.NoteSkin.load(skinPath);
+			if (skin != null) {
+				noteBatchRenderer = new backend.play.NoteBatchRenderer(skin, 8); // 8 lanes (4 player + 4 opponent)
+			}
 		}
 
 		// IT'S FOR OUTSIDE EVENTS.JSON
@@ -2561,8 +2564,8 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 				final target:Float = FlxG.drawFramerate;
 				if (fpsAvg < target * 0.9) adaptiveSkip = Math.min(32, adaptiveSkip * 1.15);
 				else if (fpsAvg > target * 0.97) adaptiveSkip = Math.max(1, adaptiveSkip / 1.05);
-				if (noteBatchRenderer != null) noteBatchRenderer.skipPx = adaptiveSkip;
-			} else if (noteBatchRenderer != null) {
+				if (gpuBatchRenderer && noteBatchRenderer != null) noteBatchRenderer.skipPx = adaptiveSkip;
+			} else if (gpuBatchRenderer && noteBatchRenderer != null) {
 				noteBatchRenderer.skipPx = drawSkip;
 			}
 
@@ -3038,8 +3041,8 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 		final blockIndex:Int = store.blockAt(fixedPosition);
 		if (blockIndex >= store.blocks.length) return;
 
-		// Update batch renderer view for culling
-		if (noteBatchRenderer != null) {
+		// Update batch renderer view for culling (only if GPU batch rendering enabled)
+		if (gpuBatchRenderer && noteBatchRenderer != null) {
 			noteBatchRenderer.updateView(FlxG.camera.scroll.y, FlxG.height);
 			noteBatchRenderer.clear();
 		}
@@ -3069,13 +3072,13 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 					final noteKey:String = '${noteTime}_$lane';
 					if (spawnedNotesCache.exists(noteKey)) continue;
 
-					// Use batch renderer if available
-					if (noteBatchRenderer != null) {
+					// Use batch renderer if enabled, otherwise spawn real Note objects
+					if (gpuBatchRenderer && noteBatchRenderer != null) {
 						// Calculate note position
 						final strumGroup = lane >= store.keys ? playerStrums : opponentStrums;
 						final strum = strumGroup.members[lane % store.keys];
 						if (strum != null) {
-							final y:Float = strum.y + (noteTime * 1000 - fixedPosition * 1000) * songSpeed * 0.45;
+							final y:Float = strum.y + (noteTime - fixedPosition) * songSpeed * 0.45;
 							final x:Float = strum.x;
 							final anim:Int = 0; // Default animation
 
@@ -3083,17 +3086,30 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 							noteBatchRenderer.addQuad(lane, x, y, 1, 1, 0, anim);
 						}
 					} else {
-						// Fallback to individual note spawning
+						// Spawn individual Note objects
+						final mustPress:Bool = lane >= store.keys;
+						final isHold:Bool = laneData.lens != null && laneData.lens[i] > 0;
+						final laneIndex:Int = lane % store.keys;
+
+						// Build noteData flags
+						var noteDataFlags:Int = laneIndex;
+						if (mustPress) noteDataFlags |= 1 << 8; // mustPress flag
+						if (isHold) noteDataFlags |= 1 << 9; // isHold flag
+
+						// Add type flags from cached types array
+						if (laneData.types != null && laneData.types[i] != 0) {
+							if (laneData.types[i] & 1 != 0) noteDataFlags |= 1 << 5; // altAnim
+							if (laneData.types[i] & 2 != 0) noteDataFlags |= 1 << 6; // gfNote
+							if (laneData.types[i] & 4 != 0) noteDataFlags |= 1 << 10; // noAnimation
+						}
+
 						final castNote:CastNote = {
-							strumTime: noteTime * 1000, // Convert to ms
-							noteData: lane,
+							strumTime: noteTime, // Already in ms
+							noteData: noteDataFlags,
 							noteType: null,
-							holdLength: laneData.lens != null ? laneData.lens[i] * 1000 : 0,
+							holdLength: laneData.lens != null ? laneData.lens[i] : 0, // Already in ms
 							noteSkin: SONG.arrowSkin ?? null
 						};
-
-						final mustPress:Bool = lane >= store.keys;
-						castNote.noteData |= mustPress ? 1<<8 : 0;
 
 						// Spawn the note
 						if (betterRecycle) {
@@ -3102,7 +3118,7 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 						dunceNote.spawned = true;
 
 						strumGroup = !dunceNote.mustPress ? opponentStrums : playerStrums;
-						dunceNote.strum = strumGroup.members[dunceNote.noteData];
+						dunceNote.strum = strumGroup.members[laneIndex];
 
 						if (spawnNoteEvent) {
 							callOnLuas('onSpawnNote', [
@@ -3128,8 +3144,8 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 			}
 		}
 
-		// Render batched notes
-		if (noteBatchRenderer != null) {
+		// Render batched notes (only if GPU batch rendering enabled)
+		if (gpuBatchRenderer && noteBatchRenderer != null) {
 			noteBatchRenderer.render();
 			// Update progress tracking from renderer
 			final stats:Dynamic = noteBatchRenderer.getStats();
@@ -5221,7 +5237,7 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 			Song.noteStore.dispose();
 			Song.noteStore = null;
 		}
-		if (noteBatchRenderer != null) {
+		if (gpuBatchRenderer && noteBatchRenderer != null) {
 			noteBatchRenderer.dispose();
 			noteBatchRenderer = null;
 		}

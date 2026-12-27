@@ -86,7 +86,7 @@ class ChartLoader
 		final r = paths.length == 1 ? read(paths[0]) : readLayered(paths);
 		fourKeys(r.meta.keys, null);
 		status = 'making cache';
-		final e:CacheEntry = cache.store(key, stamp, r.meta, r.builder, threads);
+		final e:CacheEntry = cache.store(key, stamp, r.meta, r.builder, threads, r.events, r.song);
 		status = null;
 		return e;
 	}

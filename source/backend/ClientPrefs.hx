@@ -154,6 +154,8 @@ import states.TitleState;
 	public var disableGC:Bool = false;
 	public var drawSkip:Float = -1; // Strand-style: -1 = adaptive, >=0 = fixed px
 
+	public var gpuBatchRenderer:Bool = false;
+
 	// Video Renderer
 	public var ffmpegMode:Bool = false;
 	public var gcRate:Int = 0;

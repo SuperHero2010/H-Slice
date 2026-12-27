@@ -91,7 +91,7 @@ class BinCache
 	public function reader():CacheReader
 		return new CacheReader(path);
 
-	public function store(key:String, stamp:String, meta:ChartMeta, b:NoteBuilder, threads:Int):CacheEntry
+	public function store(key:String, stamp:String, meta:ChartMeta, b:NoteBuilder, threads:Int, events:Array<Dynamic> = null, song:Dynamic = null):CacheEntry
 	{
 		status = 'cutting into blocks';
 		progress = 0;
@@ -126,6 +126,8 @@ class BinCache
 		entry.stamp = stamp;
 		entry.meta = meta;
 		entry.keys = b.keys;
+		entry.events = events != null ? events : [];
+		entry.song = song;
 		final results:Array<Bytes> = [for (k in 0...blockCount) null];
 		final raws:Array<Int> = [for (k in 0...blockCount) 0];
 		final errors:Array<String> = [];

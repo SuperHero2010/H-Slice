@@ -85,6 +85,10 @@ class JsonChart
 		final v1:Bool = StringTools.startsWith(format, 'psych_v1');
 		if (v1) meta.format = 'psych 1.0 json';
 
+		// Extract events from song
+		final events:Array<Dynamic> = Reflect.field(song, 'events');
+		if (events == null) events = [];
+
 		final b:NoteBuilder = new NoteBuilder(keys);
 		for (bucket in 0...raw.length) {
 			final lane:BuilderLane = raw[bucket];
@@ -99,7 +103,7 @@ class JsonChart
 		b.dropped = hurt + badNotes;
 		b.finish();
 		meta.measure(b);
-		return {meta: meta, builder: b};
+		return {meta: meta, builder: b, events: events, song: song};
 	}
 
 	function vslice(root:Dynamic, notes:Dynamic, meta:ChartMeta, path:String):ChartResult
@@ -113,6 +117,10 @@ class JsonChart
 		final speeds:Dynamic = Reflect.field(root, 'scrollSpeed');
 		meta.speed = speeds != null && Reflect.isObject(speeds) ? num(Reflect.field(speeds, diff), num(Reflect.field(speeds, 'default'), 1)) : num(speeds, 1);
 		meta.bpm = 100;
+
+		// Extract events from song
+		final events:Array<Dynamic> = Reflect.field(root, 'events');
+		if (events == null) events = [];
 
 		try {
 			final dir:String = haxe.io.Path.directory(path);
@@ -141,7 +149,7 @@ class JsonChart
 		}
 		b.finish();
 		meta.measure(b);
-		return {meta: meta, builder: b};
+		return {meta: meta, builder: b, events: events, song: root};
 	}
 
 	function fill():Bool
@@ -503,4 +511,4 @@ class JsonChart
 		return v == null ? fallback : Std.string(v);
 }
 
-typedef ChartResult = {meta:ChartMeta, builder:NoteBuilder};
+typedef ChartResult = {meta:ChartMeta, builder:NoteBuilder, events:Array<Dynamic>, song:Dynamic};

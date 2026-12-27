@@ -172,18 +172,35 @@ class Song
 					if (entry != null)
 					{
 						noteStore = new NoteStore(cache, entry, 10); // 10ms merge window
+						final songData:Dynamic = entry.song;
+
+						// Reconstruct notes array from cached sections
+						final notes:Array<SwagSection> = [];
+						for (sd in entry.sections) {
+							final section:SwagSection = {
+								sectionNotes: [],
+								sectionBeats: sd.sectionBeats,
+								mustHitSection: sd.mustHitSection,
+								altAnim: sd.altAnim,
+								gfSection: sd.gfSection,
+								changeBPM: sd.changeBPM,
+								bpm: sd.bpm
+							};
+							notes.push(section);
+						}
+
 						final song:SwagSong = {
 							song: formattedSong,
-							notes: [],
-							events: [],
+							notes: notes,
+							events: entry.events != null ? entry.events : [],
 							bpm: entry.meta != null ? entry.meta.bpm : 100,
-							needsVoices: true,
+							needsVoices: songData != null && songData.needsVoices == true,
 							speed: entry.meta != null ? entry.meta.speed : 1,
-							offset: 0,
-							player1: 'bf',
-							player2: 'dad',
-							gfVersion: 'gf',
-							stage: 'stage',
+							offset: songData != null ? (Std.isOfType(songData.offset, Float) ? songData.offset : 0) : 0,
+							player1: songData != null ? (Std.string(songData.player1 != null ? songData.player1 : 'bf')) : 'bf',
+							player2: songData != null ? (Std.string(songData.player2 != null ? songData.player2 : 'dad')) : 'dad',
+							gfVersion: songData != null ? (Std.string(songData.gfVersion != null ? songData.gfVersion : 'gf')) : 'gf',
+							stage: songData != null ? (Std.string(songData.stage != null ? songData.stage : 'stage')) : 'stage',
 							format: 'psych_v1',
 							splitParts: entry.meta != null ? entry.meta.parts : null
 						};
@@ -266,9 +283,33 @@ class Song
 		meta.measure(builder);
 		if (song.splitParts != null) meta.parts = song.splitParts;
 
-		// Store in cache
-		final entry:CacheEntry = cache.store(cacheKey, fileStamp, meta, builder, 4); // 4 threads
-		if (entry != null) noteStore = new NoteStore(cache, entry, 10);
+		// Build section data
+		final sections:Array<CacheEntry.SectionData> = [];
+		for (section in song.notes) {
+			final sd:CacheEntry.SectionData = new CacheEntry.SectionData();
+			sd.mustHitSection = section.mustHitSection;
+			sd.altAnim = section.altAnim != null ? section.altAnim : false;
+			sd.gfSection = section.gfSection != null ? section.gfSection : false;
+			sd.changeBPM = section.changeBPM != null ? section.changeBPM : false;
+			sd.bpm = section.bpm != null ? section.bpm : song.bpm;
+			sd.sectionBeats = section.sectionBeats != null ? section.sectionBeats : 4;
+			sections.push(sd);
+		}
+
+		// Store in cache with events and song data
+		final songData:Dynamic = {
+			needsVoices: song.needsVoices,
+			offset: song.offset,
+			player1: song.player1,
+			player2: song.player2,
+			gfVersion: song.gfVersion,
+			stage: song.stage
+		};
+		final entry:CacheEntry = cache.store(cacheKey, fileStamp, meta, builder, 4, song.events, songData); // 4 threads
+		if (entry != null) {
+			entry.sections = sections;
+			noteStore = new NoteStore(cache, entry, 10);
+		}
 	}
 
 	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1'):SwagSong
