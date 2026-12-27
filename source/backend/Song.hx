@@ -5,6 +5,7 @@ import haxe.Json;
 import backend.SongJson;
 import backend.cache.BinCache;
 import backend.cache.CacheEntry;
+import backend.cache.CacheEntry.SectionData;
 import backend.chart.NoteBuilder;
 import backend.chart.ChartLoader;
 import backend.play.NoteStore;
@@ -284,9 +285,9 @@ class Song
 		if (song.splitParts != null) meta.parts = song.splitParts;
 
 		// Build section data
-		final sections:Array<CacheEntry.SectionData> = [];
+		final sections:Array<SectionData> = [];
 		for (section in song.notes) {
-			final sd:CacheEntry.SectionData = new CacheEntry.SectionData();
+			final sd:SectionData = new SectionData();
 			sd.mustHitSection = section.mustHitSection;
 			sd.altAnim = section.altAnim != null ? section.altAnim : false;
 			sd.gfSection = section.gfSection != null ? section.gfSection : false;
