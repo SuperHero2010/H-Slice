@@ -222,8 +222,10 @@ class BinCache
 		final list:Array<Dynamic> = [for (e in entries) e.toObject()];
 		final raw:Bytes = Bytes.ofString(haxe.Json.stringify({entries: list}));
 		final comp:Bytes = NoteCodec.compress(raw);
+		// Write compressed data without the 5-byte LZMA properties header
+		// The properties are stored in the header (bytes 40-44)
 		f.seek(Std.int(at), sys.io.FileSeek.SeekBegin);
-		f.write(comp.sub(5, comp.length - 5));
+		f.write(comp.sub(5, comp.length));
 		f.flush();
 		final head:Bytes = Bytes.alloc(HEADER);
 		head.blit(0, Bytes.ofString(MAGIC), 0, 6);
@@ -363,5 +365,13 @@ class BinCache
 	public static function getCachePath():String
 	{
 		return Paths.getEnginePath() + 'cache.bin';
+	}
+
+	public function dispose():Void
+	{
+		// Clear entries to free memory
+		entries = new Map();
+		// Optionally delete cache file on exit
+		// try sys.FileSystem.deleteFile(path) catch (e:Dynamic) {}
 	}
 }

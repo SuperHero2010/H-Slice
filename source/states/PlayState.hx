@@ -169,6 +169,7 @@ class PlayState extends MusicBeatState
 	private var skipNotes:NoteGroup;
 	public var noteBatchRenderer:backend.play.NoteBatchRenderer = null;
 	public var gpuBatchRenderer:Bool = ClientPrefs.data.gpuBatchRenderer;
+	public static var skipCacheDelete:Bool = false;
 
 	public var skipGhostNotes:Bool = ClientPrefs.data.skipGhostNotes;
 	public var ghostNotesCaught:Int = 0;
@@ -5237,6 +5238,11 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 			Song.noteStore.dispose();
 			Song.noteStore = null;
 		}
+		// Delete cache file to prevent corruption on next load (skip on restart)
+		if (!skipCacheDelete) {
+			try sys.FileSystem.deleteFile(backend.cache.BinCache.getCachePath()) catch (e:Dynamic) {}
+		}
+		skipCacheDelete = false;
 		if (gpuBatchRenderer && noteBatchRenderer != null) {
 			noteBatchRenderer.dispose();
 			noteBatchRenderer = null;

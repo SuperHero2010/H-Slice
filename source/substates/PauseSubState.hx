@@ -19,11 +19,11 @@ class PauseSubState extends MusicBeatSubstate
 
 	var menuItems:Array<String> = [];
 	var menuItemsOG:Array<String> = [
-		'Resume', 
+		'Resume',
 		'Restart Song',
 		#if TOUCH_CONTROLS_ALLOWED 'Chart Editor', #end
-	 	'Change Difficulty', 
-		'Options', 
+	 	'Change Difficulty',
+		'Options',
 		'Exit to menu'
 	];
 	var difficultyChoices = [];
@@ -71,7 +71,7 @@ class PauseSubState extends MusicBeatSubstate
 		if(PlayState.chartingMode)
 		{
 			menuItemsOG.insert(2, 'Leave Charting Mode');
-			
+
 			var num:Int = 0;
 			if(!pSte.startingSong)
 			{
@@ -88,7 +88,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		}
 		else menuItems = menuItemsOG;
-		
+
 
 		for (i in 0...Difficulty.list.length) {
 			var diff:String = Difficulty.getString(i);
@@ -129,7 +129,7 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.updateHitbox();
 		levelDifficulty.antialiasing = ClientPrefs.data.antialiasing;
 		add(levelDifficulty);
-		
+
 		var ballsTxt = inVid ? '$cutscene_branding Paused' : Language.getPhrase("blueballed", "{1} Blue Balls", [PlayState.deathCounter]);
 		var blueballedTxt:FlxText = new FlxText(20, 15 + 64, 0, ballsTxt , 32);
 		blueballedTxt.scrollFactor.set();
@@ -179,7 +179,7 @@ class PauseSubState extends MusicBeatSubstate
 		missingTextBG.alpha = 0.6;
 		missingTextBG.visible = false;
 		add(missingTextBG);
-		
+
 		missingText = new FlxText(50, 0, FlxG.width - 100, '', 24);
 		missingText.setFormat(Paths.font("vcr.ttf"), 24, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		missingText.scrollFactor.set();
@@ -197,7 +197,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		super.create();
 	}
-	
+
 	function getPauseSong()
 	{
 		var formattedSongName:String = (songName != null ? Paths.formatToSongPath(songName) : '');
@@ -295,7 +295,7 @@ class PauseSubState extends MusicBeatSubstate
 				catch(e:haxe.Exception)
 				{
 					trace('ERROR! ${e.message}');
-	
+
 					var errorStr:String = e.message;
 					if(errorStr.startsWith('[lime.utils.Assets] ERROR:')) errorStr = 'Missing file: ' + errorStr.substring(errorStr.indexOf(songLowercase), errorStr.length-1); //Missing chart
 					else errorStr += '\n\n' + e.stack;
@@ -364,7 +364,7 @@ class PauseSubState extends MusicBeatSubstate
 					pSte.botplaySine = 0;
 				case 'Options':
 					pSte.paused = true; // For lua
-					
+
 					if (pSte.bfVocal) pSte.vocals.volume = 0;
 					if (pSte.opVocal) pSte.opponentVocals.volume = 0;
 
@@ -419,9 +419,9 @@ class PauseSubState extends MusicBeatSubstate
 					}
 			}
 		}
-		
+
 		if (ClientPrefs.data.nanoPosition) PlayState.nanoTime = CoolUtil.getNanoTime();
-		
+
 		#if TOUCH_CONTROLS_ALLOWED
 		if (touchPad == null) //sometimes it dosent add the tpad, hopefully this fixes it
 		{
@@ -447,6 +447,7 @@ class PauseSubState extends MusicBeatSubstate
 	{
 		var pSte = PlayState.instance;
 		pSte.paused = true; // For lua
+		PlayState.skipCacheDelete = true; // Don't delete cache on restart
 		FlxG.sound.music.volume = 0;
 		if (pSte.bfVocal) pSte.vocals.volume = 0;
 		if (pSte.opVocal) pSte.opponentVocals.volume = 0;
@@ -520,7 +521,7 @@ class PauseSubState extends MusicBeatSubstate
 		curSelected = 0;
 		changeSelection();
 	}
-	
+
 	function updateSkipTextStuff()
 	{
 		if(skipTimeText == null || skipTimeTracker == null) return;
