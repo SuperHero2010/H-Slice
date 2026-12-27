@@ -3039,7 +3039,7 @@ Average NPS in loading: ${numFormat(notes / takenNoteTime, 3)}');
 
 		// Get current block
 		final blockIndex:Int = store.blockAt(fixedPosition);
-		if (blockIndex >= store.blocks.length) return;
+		if (store.blocks.length == 0) return;
 
 		// Update batch renderer view for culling (only if GPU batch rendering enabled)
 		if (gpuBatchRenderer && noteBatchRenderer != null) {
