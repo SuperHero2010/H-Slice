@@ -1,6 +1,6 @@
 // Original code is haxe.format.JsonParser.hx
 
-/*
+/* 
  * Copyright (C)2005-2019 Haxe Foundation
  *
  * Permission is hereby granted, free of charge, to any person obtaining a
@@ -25,6 +25,7 @@
 package backend;
 
 import haxe.Timer;
+import haxe.ds.Vector;
 
 /**
 	An implementation of JSON parser in Haxe.
@@ -58,9 +59,12 @@ class SongJson {
 	function new(str:String) {
 		this.str = str;
 		this.pos = 0;
+		this.bracketMode = 0;
 	}
 
 	var prepareSkipMode:Bool = false;
+	var skipMode:Bool = false;
+	var skipDone:Bool = false;
 
 	function doParse():Dynamic {
 		var result = parseRec();
@@ -76,12 +80,16 @@ class SongJson {
 		if (log) Sys.print("\n");
 		return result;
 	}
-
+	
 	var c:Int = 0;
 	var field:String = null;
 	var comma:Null<Bool> = null;
 	var save:Int = 0;
 
+	var bracketMode:Int = 0; // 0, 1 = inside notes, 2 = exit notes
+	var b_p:Vector<Null<Int>> = new Vector<Null<Int>>(4, null); // it's for "[", "]", "{", "}".
+	var b_s:Vector<Null<Int>> = new Vector<Null<Int>>(4, null); // it's for "[", "]", "{", "}".
+	final skipPattern:String = "[]{}";
 
 	var objLayer:Int = -1;
 	var obj:Array<Dynamic> = [];
@@ -96,6 +104,50 @@ class SongJson {
 			if(obj[objLayer + 1] != null) obj[objLayer + 1] == null;
 			if(arr[arrLayer + 1] != null) arr[arrLayer + 1] == null;
 			c = nextChar();
+			if (skipMode) {
+				showProgress();
+
+				for (i in 0...b_s.length) {
+					b_p[i] = b_s[i] ?? str.indexOf(skipPattern.charAt(i), pos - 1);
+					b_s[i] = str.indexOf(skipPattern.charAt(i), pos);
+					if (b_s[i] == -1) b_s[i] = null;
+				}
+
+				if (b_s[2] < b_s[3]) {
+					bracketMode = 0; // "{" < "}"
+					if (b_s[1] < b_s[2]) bracketMode = 2; // "]" < "{"
+				}
+				else if (b_s[2] == null || b_s[3] < b_s[2]) {
+					bracketMode = 1; // found '{' && "}" < "{"
+					if (b_s[2] == null) {
+						if (b_p[3] < b_s[1]) bracketMode = 2; // old "}" < new "]"
+					} 
+				}
+				
+				if (b_s[1] != null && (b_s[2] != null || b_s[3] != null)) {
+					switch (bracketMode) {
+						case 0, 1:
+							pos = FlxMath.minInt(b_s[2] ?? b_s[3] ?? pos, b_s[3] ?? b_s[2] ?? pos);
+						case 2:
+							pos = b_s[1] ?? pos;
+					} // lmao
+				} // else pos = FlxMath.maxInt(FlxMath.maxInt(FlxMath.maxInt(b_s[0] ?? pos, b_s[1] ?? pos), b_s[2] ?? pos), b_s[3] ?? pos);
+				c = nextChar(); --pos;
+				// trace(b_s[0].hex(8), b_s[1].hex(8), b_s[2].hex(8), b_s[3].hex(8), pos.hex(8), bracketMode, String.fromCharCode(c));
+				
+				if (bracketMode == 2) {
+					prepareSkipMode = skipMode = false; ++pos; comma = true;
+					#if debug trace('skipMode deactivated at $pos, $field'); #end
+					skipDone = true;
+				}
+				
+				if (pos > str.length) {
+					prepareSkipMode = skipMode = false;
+				} // emergency stop
+
+				skipDone ? return [] : continue;
+			}
+
 			switch (c) {
 				case ' '.code, '\r'.code, '\n'.code, '\t'.code:
 				// loop
@@ -117,8 +169,7 @@ class SongJson {
 							case ':'.code:
 								if (field == null)
 									invalidChar();
-								var value = parseRec();
-								Reflect.setField(obj[objLayer], field, value);
+								Reflect.setField(obj[objLayer], field, parseRec());
 								field = null;
 								comma = true;
 							case ','.code:
@@ -126,7 +177,7 @@ class SongJson {
 							case '"'.code:
 								if (field != null || comma) invalidChar();
 								field = parseString();
-								#if debug trace('field: $field'); #end
+								#if debug if (!skipMode) trace('field: $field'); #end
 								if (skipChart && field == "notes") prepareSkipMode = true;
 							default:
 								invalidChar();
@@ -134,28 +185,20 @@ class SongJson {
 					}
 				case '['.code:
 					if (prepareSkipMode) {
-						prepareSkipMode = false;
-						var depth = 1;
-						var inStr = false;
-						var esc = false;
-						while (pos < str.length) {
-							var ch = StringTools.fastCodeAt(str, pos);
-							pos++;
-							if (inStr) {
-								if (esc) esc = false;
-								else if (ch == '\\'.code) esc = true;
-								else if (ch == '"'.code) inStr = false;
-							} else {
-								if (ch == '"'.code) inStr = true;
-								else if (ch == '['.code || ch == '{'.code) depth++;
-								else if (ch == ']'.code || ch == '}'.code) {
-									depth--;
-									if (depth == 0) break;
-								}
+						var chrode:Int = 0;
+						
+						do {
+							chrode = nextChar();
+							if (chrode == ']'.code) {
+								if (comma == false) invalidChar();
+								comma = null; prepareSkipMode = false;
+								return [];
 							}
-						}
-						comma = null;
-						return [];
+						} while (chrode == ' '.code || chrode == '\r'.code || chrode == '\n'.code || chrode == '\t'.code);
+						
+						skipMode = true;
+						#if debug trace('skipMode activated at $pos'); #end
+						continue;
 					}
 					arr[++arrLayer] = [];
 					comma = null;
@@ -324,7 +367,7 @@ class SongJson {
 			return buf.toString();
 		}
 	}
-
+	
 	var minus:Bool; var digit:Bool; var zero:Bool;
 	var point:Bool = false; var e:Bool = false;
 	var pm:Bool = false; var end:Bool = false;
