@@ -77,6 +77,20 @@ class CacheEntry
 		}
 		return e;
 	}
+
+	public class SectionData
+	{
+		public var startTime:Float = 0;
+		public var endTime:Float = 0;
+		public var mustHitSection:Bool = true;
+		public var altAnim:Bool = false;
+		public var gfSection:Bool = false;
+		public var changeBPM:Bool = false;
+		public var bpm:Float = 100;
+		public var sectionBeats:Float = 4;
+
+		public function new() {}
+	}
 }
 
 class BlockInfo
@@ -89,20 +103,6 @@ class BlockInfo
 	public var entries:Float = 0;
 	public var opp:Float = 0;
 	public var player:Float = 0;
-
-	public function new() {}
-}
-
-class SectionData
-{
-	public var startTime:Float = 0;
-	public var endTime:Float = 0;
-	public var mustHitSection:Bool = true;
-	public var altAnim:Bool = false;
-	public var gfSection:Bool = false;
-	public var changeBPM:Bool = false;
-	public var bpm:Float = 100;
-	public var sectionBeats:Float = 4;
 
 	public function new() {}
 }

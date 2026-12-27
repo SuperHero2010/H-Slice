@@ -86,7 +86,7 @@ class JsonChart
 		if (v1) meta.format = 'psych 1.0 json';
 
 		// Extract events from song
-		final events:Array<Dynamic> = Reflect.field(song, 'events');
+		var events:Array<Dynamic> = Reflect.field(song, 'events');
 		if (events == null) events = [];
 
 		final b:NoteBuilder = new NoteBuilder(keys);
@@ -119,7 +119,7 @@ class JsonChart
 		meta.bpm = 100;
 
 		// Extract events from song
-		final events:Array<Dynamic> = Reflect.field(root, 'events');
+		var events:Array<Dynamic> = Reflect.field(root, 'events');
 		if (events == null) events = [];
 
 		try {

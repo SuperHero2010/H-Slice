@@ -66,7 +66,7 @@ class ChartLoader
 		meta.measure(builder);
 		meta.parts = parts;
 		meta.format = 'layered split (' + paths.length + ' charts)';
-		return {meta: meta, builder: builder};
+		return {meta: meta, builder: builder, events: [], song: null};
 	}
 
 	static function fourKeys(keys:Int, e:CacheEntry):CacheEntry
